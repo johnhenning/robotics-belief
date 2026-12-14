@@ -121,3 +121,44 @@ frame, Euclidean coordinates and independent additive Gaussian process and
 measurement errors. Each predicted covariance must be positive definite.
 The returned tuple contains smoothed marginals in chronological order.
 These incorporate future measurements and belong only in offline analysis.
+
+## Extended Kalman filtering
+
+Use `ekf_predict` and `ekf_update` for differentiable nonlinear models with
+independent additive errors. Each callback receives a read-only state mean.
+Return the predicted vector and its Jacobian evaluated at that same mean.
+Pass controls, time increments and landmark locations through the callback.
+
+```python
+from math import cos, sin
+import numpy as np
+from robotics_belief import Gaussian, ekf_predict, ekf_update
+
+
+def odometry(x):
+    dx, dy = 0.1 * cos(x[2]), 0.1 * sin(x[2])
+    return x + [dx, dy, 0.03], [[1, 0, -dy], [0, 1, dx], [0, 0, 1]]
+
+
+state = Gaussian([0, 0, 0], np.eye(3) * 0.01, 0)
+prior = ekf_predict(state, odometry, np.eye(3) * 0.0001, 100_000_000, yaw_index=2)
+heading = Gaussian([0.04], [[0.0004]], prior.stamp_ns)
+posterior = ekf_update(
+    prior, heading, lambda x: ([x[2]], [[0, 0, 1]]), yaw_index=2, bearing_index=0
+)
+```
+
+This example uses world XY metres, yaw radians and a 100 ms interval. Supply
+the integrated process covariance in predicted state coordinates. For an
+n-state model the transition Jacobian is n by n. A measurement of size m
+needs an m by n Jacobian and m by m measurement covariance. Measurements
+must share the prior timestamp and reference frame label. The observation
+model defines sensor coordinates and units. `bearing_index` wraps the
+measurement innovation, while `yaw_index` wraps the returned state.
+The approximation assumes a single local mode and a nonsingular innovation
+covariance. Association, gating and model singularities remain caller concerns.
+
+Run `uv run --no-sync pytest -qs tests/test_ekf.py` for analytic checks,
+finite-difference Jacobian checks and a 100-step simulated range-bearing
+example. Seed 41 gave planar RMSE 0.0887 m with the landmark correction
+and 0.2178 m with odometry alone. This is one synthetic trajectory.
