@@ -127,6 +127,12 @@ class Gaussian:
         p = self.cov / prior_weight
         r = obs.cov / obs_weight
         innovation = _wrap(obs.mean - h @ self.mean, yaw_index)
+        return self._correct(p, r, h, innovation, yaw_index)
+
+    def _correct(
+        self, p: Array, r: Array, h: Array, innovation: Array, yaw_index: int | None
+    ) -> "Gaussian":
+        """Apply a validated linearized innovation and Joseph covariance correction."""
         cross = p @ h.T
         try:
             factor = np.linalg.cholesky(h @ cross + r)
