@@ -86,3 +86,38 @@ projection with 100,000 nonlinear samples (seed 39). For that small-angle
 synthetic case, the local relative Frobenius covariance error was 0.21%.
 Real sensor calibration, multi-object association and closed-loop robotics
 performance remain untested here.
+
+## Consistency and observability
+
+```python
+from robotics_belief import Gaussian, nees, nis, observability_rank
+
+# World x in metres, velocity in m/s. A position measurement arrives at 1 s.
+prior = Gaussian([2, 1], [[0.4, 0.1], [0.1, 0.2]], 1_000_000_000)
+fix = Gaussian([2.2], [[0.09]], prior.stamp_ns)
+h = [[1, 0]]
+print(nis(prior, fix, h))
+print(observability_rank([[1, 1], [0, 1]], h))
+posterior = prior.condition(fix, h)
+print(nees(posterior, [2.1, 0.9], stamp_ns=prior.stamp_ns, frame="world"))
+```
+
+NIS scores an independent linear observation against the prior. NEES uses
+a synchronized exact reference for evaluation only. Both return dimensionless
+squared Mahalanobis distances. Under a correctly specified nonsingular
+Gaussian model their expectations are the measurement and state dimensions,
+respectively. Consecutive samples may be correlated. Optional yaw indices
+apply to residuals in radians. The rank test stacks H through H F^(n-1)
+for a discrete linear time-invariant model with n states. Scale units before
+interpreting numerical rank for ill-conditioned models.
+
+## Fixed-interval smoothing
+
+`rts_smooth(filtered, predicted, transitions)` takes n consecutive posterior
+beliefs and n−1 one-step priors and transition matrices. Element k of
+`predicted` must be the forecast from filtered state k to time k+1, before
+the next update. Use the exact transition from that step, a common fixed
+frame, Euclidean coordinates and independent additive Gaussian process and
+measurement errors. Each predicted covariance must be positive definite.
+The returned tuple contains smoothed marginals in chronological order.
+These incorporate future measurements and belong only in offline analysis.
