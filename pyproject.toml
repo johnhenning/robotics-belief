@@ -26,3 +26,15 @@ python-version = "3.14"
 
 [project.scripts]
 robotics-belief = "robotics_belief.methods:main"
+
+[tool.setuptools.data-files]
+"include/robotics_belief" = ["include/robotics_belief/*.hpp"]
+
+[tool.uv]
+cache-keys = [
+    {file = "pyproject.toml"},
+    {file = "setup.py"},
+    {file = "MANIFEST.in"},
+    {file = "src/*.cpp"},
+    {file = "include/robotics_belief/*.hpp"},
+]

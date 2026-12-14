@@ -172,6 +172,9 @@ cannot establish calibration on unseen motion.
 ## Native warehouse localization
 
 The [C++20 header](include/robotics_belief/planar.hpp) is independent of Python.
+Wheel installs place it under the environment's `include/robotics_belief`
+directory. Compile with `-I"$VIRTUAL_ENV/include"` in an activated environment.
+For an editable checkout, use `-Iinclude` from the repository root.
 Building this package from source now requires a C++20 compiler. The extension
 uses pybind11 and leaves the general Gaussian, EKF and smoothing APIs unchanged.
 Use `robotics_belief.native.PlanarFilter(initial_mean, initial_variance,
