@@ -3,7 +3,7 @@
 Keep local state estimates and their uncertainty together across localization,
 perception, mapping and prediction. A `Gaussian` stores a vector, full covariance,
 nanosecond timestamp and reference frame. Each operation returns a new estimate.
-The Python package requires Python 3.12 and NumPy 1.26.
+The Python package requires Python 3.14 and NumPy 2.3.3 or later in the 2.x series.
 
 ## Pose and map points
 
