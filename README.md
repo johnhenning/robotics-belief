@@ -196,3 +196,19 @@ contains mean, covariance, fix count, pre-inflation NIS values in X then Y
 order skipping missing fixes, planner margin in metres (twice the square root
 of the covariance trace) and a localized flag for margins below 20 cm.
 The [differential test](tests/test_native.py) exercises all four combinations.
+
+## Native planar motion filter
+
+[MotionFilter](include/robotics_belief/motion.hpp) maintains a 2 × 2
+position and velocity covariance per axis in a fixed XY frame. Supply
+nanosecond timestamps, metres, metres per second and per-axis variances.
+Each interval assumes one independent constant acceleration draw. The
+optional position fix has independent, isotropic errors. Missing fixes
+propagate uncertainty and return no innovation score. Use zero velocity,
+zero velocity variance and zero acceleration variance for a position
+estimate driven only by measured world-frame displacement. Account for
+heading uncertainty in the displacement variance. Correlated rays from
+a scan should be combined into one fix before calling the filter.
+
+[The numerical example](tests/cpp/motion.cpp) checks coupled covariance,
+position-only odometry, rejected observations and missing data.

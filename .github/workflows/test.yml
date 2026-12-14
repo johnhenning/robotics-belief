@@ -28,3 +28,4 @@ jobs:
           uv pip install --python reports/wheel/bin/python --no-deps dist/*.whl
           reports/wheel/bin/python tests/check_wheel.py
       - run: c++ -std=c++20 -Wall -Wextra -Werror -Iinclude tests/cpp/planar.cpp -o /tmp/planar && /tmp/planar
+      - run: c++ -std=c++20 -Wall -Wextra -Werror -Iinclude tests/cpp/motion.cpp -o /tmp/motion && /tmp/motion
