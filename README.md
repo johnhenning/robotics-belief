@@ -145,3 +145,26 @@ Run `uv run --no-sync pytest -qs tests/test_ekf.py` for analytic checks,
 finite-difference Jacobian checks and a 100-step simulated range-bearing
 example. Seed 41 gave planar RMSE 0.0887 m with the landmark correction
 and 0.2178 m with odometry alone. This is one synthetic trajectory.
+
+## Compare estimators
+
+```sh
+uv run --locked robotics-belief methods
+uv run --locked robotics-belief run --method kalman --seed 41
+uv run --locked robotics-belief compare --methods raw kalman rts --seed 41
+```
+
+The same seed generates one world-frame XY track and noisy position
+observations at 10 Hz. The initial state has independent position and
+velocity uncertainties of 0.5 m and 0.5 m/s per axis. Independent Gaussian
+acceleration draws of 0.8 m/s² per axis are held for each 0.1 s step.
+Position noise is independent across time and axes. A JSON file passed
+via `--config` accepts integer `samples` (3–2000, default 120) and
+`noise_mm` (1–10000, default 200) for the sensor standard deviation.
+
+Raw uses each observation directly. Kalman uses only current and past
+observations. RTS is an offline backward pass using future observations.
+All three report radial position RMSE and p95 error in metres, mean
+two-dimensional NEES (nominal expectation 2) and the fraction of reference
+positions inside the nominal 95% ellipse. A single correlated trajectory
+cannot establish calibration on unseen motion.
