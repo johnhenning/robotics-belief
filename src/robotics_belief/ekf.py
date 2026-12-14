@@ -4,7 +4,8 @@ from collections.abc import Callable
 
 from numpy.typing import ArrayLike
 
-from .gaussian import Array, Gaussian, _array, _covariance, _stamp, _wrap
+from ._validation import Array, _advance, _array, _covariance, _wrap
+from .gaussian import Gaussian
 
 Model = Callable[[Array], tuple[ArrayLike, ArrayLike]]
 
@@ -26,9 +27,7 @@ def ekf_predict(
     yaw_index: int | None = None,
 ) -> Gaussian:
     """Propagate using (f(x), df/dx) and integrated process covariance in output coordinates."""
-    _stamp(stamp_ns)
-    if stamp_ns <= state.stamp_ns:
-        raise ValueError("Prediction must advance time")
+    _advance(state.stamp_ns, stamp_ns)
     noise = _covariance(process_cov, len(state.mean))
     predicted, f = _linearize(model, state.mean, len(state.mean))
     cov = f @ state.cov @ f.T + noise
