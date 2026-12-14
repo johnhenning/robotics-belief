@@ -168,3 +168,28 @@ All three report radial position RMSE and p95 error in metres, mean
 two-dimensional NEES (nominal expectation 2) and the fraction of reference
 positions inside the nominal 95% ellipse. A single correlated trajectory
 cannot establish calibration on unseen motion.
+
+## Native warehouse localization
+
+The [C++20 header](include/robotics_belief/planar.hpp) is independent of Python.
+Building this package from source now requires a C++20 compiler. The extension
+uses pybind11 and leaves the general Gaussian, EKF and smoothing APIs unchanged.
+Use `robotics_belief.native.PlanarFilter(initial_mean, initial_variance,
+length, wall, estimation, belief)` for a single simulated episode. The initial
+world XY mean is in metres, with independent equal variances in m². The prior
+walls are X = 0 and length, Y = ±wall. Yaw is fixed at zero.
+
+Pass `step(ns, delta, scan)` a simulation timestamp (integer nanoseconds), an
+independent integrated XY odometry increment and an N by 2 float32 or float64
+NumPy array of local ray endpoints in metres. Start at zero (no prediction)
+and strictly increase time. Each later tick adds 1.5 mm process noise per
+axis regardless of interval. Empty scans predict only.
+
+Each axis needs at least 12 wall offsets within 23 cm of the prediction.
+Choose `median` or `trimmed-mean` (20% from each tail). Both assume independent
+axis fixes with 1 cm standard deviation. Choose `gaussian` for ordinary updates or `robust` to
+inflate each observation variance by 1 + NIS / 6.25. The result
+contains mean, covariance, fix count, pre-inflation NIS values in X then Y
+order skipping missing fixes, planner margin in metres (twice the square root
+of the covariance trace) and a localized flag for margins below 20 cm.
+The [differential test](tests/test_native.py) exercises all four combinations.
