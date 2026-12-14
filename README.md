@@ -7,18 +7,10 @@ The Python package requires Python 3.14 and NumPy 2.3.3 or later in the 2.x seri
 
 ## Pose and map points
 
-```python
-import numpy as np
-from robotics_belief import Gaussian, predict_velocity, project_point
+[View the example](examples/guide/pose_update.py)
 
-# Position in metres, yaw in radians. Covariances contain variances.
-pose = Gaussian([0, 0, 0], np.diag([0.04, 0.04, 0.01]), 0)
-t = 100_000_000
-prior = pose.predict([0.1, 0, 0.01], np.diag([0.01, 0.01, 0.001]), t, yaw_index=2)
-fix = Gaussian([0.09, 0.02, 0.015], np.diag([0.01, 0.01, 0.005]), t)
-ego = prior.update(fix, yaw_index=2)
-point = project_point(ego, [4, -1], np.diag([0.01, 0.04]))
-print(point.mean, point.cov, point.frame, point.stamp_ns)
+```sh
+uv run --locked examples/guide/pose_update.py
 ```
 
 - `predict` adds a fixed-frame increment and its independent, integrated process
@@ -35,11 +27,10 @@ print(point.mean, point.cov, point.frame, point.stamp_ns)
 
 ## Moving tracks
 
-```python
-track = Gaussian([4, 1, 1, 0], np.diag([0.04, 0.04, 1, 1]), 0)
-forecast = predict_velocity(track, t, acceleration_sigma_mps2=1.5)
-measured = Gaussian([4.2, 0.9], np.diag([0.01, 0.01]), t)
-corrected = forecast.condition(measured, np.eye(2, 4))
+[View the example](examples/guide/moving_tracks.py)
+
+```sh
+uv run --locked examples/guide/moving_tracks.py
 ```
 
 Velocity prediction uses `[x, y, vx, vy]` in metres and metres per second.
@@ -89,17 +80,10 @@ performance remain untested here.
 
 ## Consistency and observability
 
-```python
-from robotics_belief import Gaussian, nees, nis, observability_rank
+[View the example](examples/guide/consistency.py)
 
-# World x in metres, velocity in m/s. A position measurement arrives at 1 s.
-prior = Gaussian([2, 1], [[0.4, 0.1], [0.1, 0.2]], 1_000_000_000)
-fix = Gaussian([2.2], [[0.09]], prior.stamp_ns)
-h = [[1, 0]]
-print(nis(prior, fix, h))
-print(observability_rank([[1, 1], [0, 1]], h))
-posterior = prior.condition(fix, h)
-print(nees(posterior, [2.1, 0.9], stamp_ns=prior.stamp_ns, frame="world"))
+```sh
+uv run --locked examples/guide/consistency.py
 ```
 
 NIS scores an independent linear observation against the prior. NEES uses
@@ -129,23 +113,10 @@ independent additive errors. Each callback receives a read-only state mean.
 Return the predicted vector and its Jacobian evaluated at that same mean.
 Pass controls, time increments and landmark locations through the callback.
 
-```python
-from math import cos, sin
-import numpy as np
-from robotics_belief import Gaussian, ekf_predict, ekf_update
+[View the example](examples/guide/odometry.py)
 
-
-def odometry(x):
-    dx, dy = 0.1 * cos(x[2]), 0.1 * sin(x[2])
-    return x + [dx, dy, 0.03], [[1, 0, -dy], [0, 1, dx], [0, 0, 1]]
-
-
-state = Gaussian([0, 0, 0], np.eye(3) * 0.01, 0)
-prior = ekf_predict(state, odometry, np.eye(3) * 0.0001, 100_000_000, yaw_index=2)
-heading = Gaussian([0.04], [[0.0004]], prior.stamp_ns)
-posterior = ekf_update(
-    prior, heading, lambda x: ([x[2]], [[0, 0, 1]]), yaw_index=2, bearing_index=0
-)
+```sh
+uv run --locked examples/guide/odometry.py
 ```
 
 This example uses world XY metres, yaw radians and a 100 ms interval. Supply
