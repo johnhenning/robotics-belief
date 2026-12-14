@@ -5,6 +5,18 @@ perception, mapping and prediction. A `Gaussian` stores a vector, full covarianc
 nanosecond timestamp and reference frame. Each operation returns a new estimate.
 The Python package requires Python 3.14 and NumPy 2.3.3 or later in the 2.x series.
 
+## Package layout
+
+Use the public imports from `robotics_belief` in applications.
+[Gaussian state](src/robotics_belief/gaussian.py) and
+[nonlinear updates](src/robotics_belief/ekf.py) share the same
+[input validation](src/robotics_belief/_validation.py).
+[Offline smoothing](src/robotics_belief/smoothing.py) and the forward
+filters reuse the [gain and covariance calculations](src/robotics_belief/_kalman.py).
+[Diagnostics](src/robotics_belief/diagnostics.py) contains consistency
+and rank checks. The existing `robotics_belief.diagnostics.rts_smooth`
+import remains available.
+
 ## Pose and map points
 
 [View the example](examples/guide/pose_update.py)

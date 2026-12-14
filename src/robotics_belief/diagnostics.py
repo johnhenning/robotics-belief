@@ -1,11 +1,11 @@
-"""Offline Gaussian consistency checks and fixed-interval smoothing."""
-
-from collections.abc import Sequence
+"""Gaussian consistency checks and linear observability."""
 
 import numpy as np
 from numpy.typing import ArrayLike
 
-from .gaussian import Array, Gaussian, _array, _stamp, _wrap
+from ._validation import Array, _array, _stamp, _wrap
+from .gaussian import Gaussian
+from .smoothing import rts_smooth as rts_smooth  # Preserve the original import path.
 
 
 def _factor(covariance: Array) -> Array:
@@ -66,42 +66,3 @@ def observability_rank(transition: ArrayLike, measurement: ArrayLike) -> int:
     for _ in range(len(f) - 1):
         blocks.append(_array(blocks[-1] @ f))
     return int(np.linalg.matrix_rank(np.vstack(blocks)))
-
-
-def rts_smooth(
-    filtered: Sequence[Gaussian],
-    predicted: Sequence[Gaussian],
-    transitions: Sequence[ArrayLike],
-) -> tuple[Gaussian, ...]:
-    """Rauch–Tung–Striebel backward pass for linear states with independent process noise."""
-    if not filtered or len(filtered) != len(predicted) + 1 or len(predicted) != len(transitions):
-        raise ValueError("Require one prediction and transition for every interval")
-    result = list(filtered)
-    for k in reversed(range(len(predicted))):
-        state, prior, future = filtered[k], predicted[k], result[k + 1]
-        f = _array(transitions[k])
-        if (
-            not state.stamp_ns < prior.stamp_ns == future.stamp_ns
-            or not state.frame == prior.frame == future.frame
-            or not state.mean.shape == prior.mean.shape == future.mean.shape
-            or f.shape != state.cov.shape
-        ):
-            raise ValueError("Mismatched interval time, frame or dimension")
-        factor = _factor(prior.cov)
-        cross = state.cov @ f.T
-        gain = np.linalg.solve(factor.T, np.linalg.solve(factor, cross.T)).T
-        mean = state.mean + gain @ (future.mean - prior.mean)
-
-        # Recover Q and reject impossible priors, tolerating roundoff from
-        # subtracting the propagated covariance. Use a Joseph-form update
-        # to avoid subtracting nearly equal matrices again in the smoother.
-        q = prior.cov - f @ cross
-        values, basis = np.linalg.eigh(0.5 * (q + q.T))
-        tol = 64 * np.finfo(float).eps * len(q) * np.max(np.abs(prior.cov))
-        if values[0] < -tol:
-            raise ValueError("Prediction implies negative process variance")
-        noise = (basis * np.maximum(values, 0.0)) @ basis.T
-        residual = np.eye(len(q)) - gain @ f
-        cov = residual @ state.cov @ residual.T + gain @ (noise + future.cov) @ gain.T
-        result[k] = Gaussian(mean, (cov + cov.T) * 0.5, state.stamp_ns, state.frame)
-    return tuple(result)
